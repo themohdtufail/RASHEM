@@ -2,7 +2,7 @@ set -e
 python3 build.py && node render.js
 rm -f out/print-cmyk/*
 for f in out/rgb/*.pdf; do n=$(basename $f .pdf)
- gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -dCompatibilityLevel=1.6 -sColorConversionStrategy=CMYK -dProcessColorModel=/DeviceCMYK -dAutoRotatePages=/None -dMaxShadingBitmapSize=1000000000 -o out/print-cmyk/${n}_CMYK.pdf $f
+ gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -dCompatibilityLevel=1.6 -sColorConversionStrategy=CMYK -dProcessColorModel=/DeviceCMYK -dAutoRotatePages=/None -dMaxShadingBitmapSize=200000000 -o out/print-cmyk/${n}_CMYK.pdf $f
  :
 done
 python3 brandcmyk.py

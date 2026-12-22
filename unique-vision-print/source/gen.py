@@ -1,6 +1,7 @@
 """Unique Vision print artwork generator. All units are inches. Text is outlined to paths."""
 import io, re, glob, os, sys
 import uharfbuzz as hb
+from scene import Scene
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from svgelements import SVG, Path, Shape
@@ -15,7 +16,7 @@ def font(key):
     if key not in FONTS:
         fam, w = key.rsplit("-", 1)
         pat = {"m": f"montserrat-latin-{w}-normal.woff", "n": f"nunito-sans-latin-{w}-normal.woff",
-               "p": f"playfair-display-latin-{w}-italic.woff", "h": f"noto-sans-devanagari-devanagari-{w}-normal.woff"}[fam]
+               "p": f"playfair-display-latin-{w}-italic.woff"}[fam]
         tt = TTFont(_find(pat)); tt.flavor = None
         buf = io.BytesIO(); tt.save(buf)
         hbf = hb.Font(hb.Face(buf.getvalue()))
@@ -35,7 +36,6 @@ def text(s, x, y, cap, fill, key="m-800", anchor="start", track=0.0, maxw=None):
     """y = baseline, cap = capital height in inches."""
     tt, hbf, gs, upem, capu = font(key)
     glyphs, adv = shape(s, key, track)
-    if key.startswith("h"): capu = 0.62 * upem
     k = cap / capu
     if maxw and adv * k > maxw: k = maxw / adv
     w = adv * k
@@ -102,19 +102,9 @@ def stacked(variant, cx, y, w):
     t, tw, th = logo("word", variant, cx, y + mh + w*0.05, w=w, anchor="middle")
     return m + t, mh + w*0.05 + th
 
-def hindi(x, y, cap, fill, dot, anchor="start"):
-    words = ["सीखें", "तैयारी करें", "सफल बनें"]; k = cap / (0.62 * font("h-700")[3]); gap = cap * 1.7
-    ws = [shape(t, "h-700")[1] * k for t in words]; total = sum(ws) + 2 * gap
-    x0 = x - (total / 2 if anchor == "middle" else 0); out = ""
-    for i, (t, w) in enumerate(zip(words, ws)):
-        out += text(t, x0, y, cap, fill, "h-700"); x0 += w
-        if i < 2: out += f'<circle cx="{x0+gap/2}" cy="{y-cap*.45}" r="{cap*.17}" fill="{dot}"/>'; x0 += gap
-    return out
-
-def page(W, H, body, bg="navy"):
-    grad = ""
-    fill = NAVY if bg == "navy" else bg
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}in" height="{H}in" viewBox="0 0 {W} {H}">{grad}{rect(0,0,W,H,fill)}{body}</svg>'
+def page(W, H, body):
+    """Transparent page: the photographic scene sits underneath (see scene.py)."""
+    return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}in" height="{H}in" viewBox="0 0 {W} {H}"><!--SCENE-->{body}</svg>'
 AU = GOLD
 ADDR = "Malik Market, Channi Rama, Near Wave Mall, Jammu"
 PH = ["9797710709", "9419131667", "9697243423", "9018267786"]
@@ -179,135 +169,157 @@ def card_row(x, y, w, h, big, small, ic, col, bigcap=None):
     out += text(small, tx, y + h*.84, h*.2, WHITE, "n-800", maxw=mw)
     return out
 
+
+GIRL, GUY, BOY, DOCTOR, ENGINEER, FLASK, SENIORBOY = "420067884", "512373371", "486212078", "484105068", "247769634", "802930086", "279614079"
+
+def arrow_pts(x, y, w, h, t):
+    import re as _r
+    return [tuple(map(float, p.split(","))) for p in _r.search('points="([^"]+)"', rising(x, y, w, h, t)).group(1).split()]
+
+def shaft(x0, y0, x1, y1, t):
+    """Clean rising arrow (the V-arrow's long stroke) from (x0, y0) to its tip."""
+    import math
+    dx, dy = x1-x0, y1-y0; n = math.hypot(dx, dy); u, v = dx/n, dy/n; p, q = -v, u
+    bx, by = x1-u*t*2.5, y1-v*t*2.5
+    return [(x0, y0), (bx-p*t*.5, by-q*t*.5), (bx-p*t*1.4, by-q*t*1.4), (x1, y1), (bx+p*t*1.4, by+q*t*1.4), (bx+p*t*.5, by+q*t*.5), (x0+p*t*.5, y0+q*t*.5)]
+
+def slab(x, y, w, h, col, lean=.19):
+    d = h*lean
+    return poly([(x+d, y), (x+w+d, y), (x+w, y+h), (x, y+h)], col)
+
+def course(x, y, w, h, big, small, ic, col, cap):
+    """Programme tile: slanted colour plane, white icon disc, two lines, gold base line."""
+    out = slab(x, y, w, h, col) + slab(x, y+h-.32, w, .32, GOLD)
+    r = h*.33; out += disc(ic, x+h*.68, y+h*.48, r, WHITE, col)
+    tx = x+h*1.16; mw = w-h*1.2
+    return out + text(big, tx, y+h*.52, cap, WHITE, "m-900", maxw=mw) + text(small, tx, y+h*.8, cap*.5, WHITE, "n-800", maxw=mw)
+
 # ---------------- 1. Front board 144 x 47 in ----------------
+def board_bg(p):
+    s = Scene(144, 47, p, "#0A2A70", "#061A47").glow(116, 15, 44, 30, "#2C7BE8", .95).glow(40, 6, 60, 26, "#124199", .7).vignette(.55).start()
+    s.slant(86, 16, "#4E95F5", .0, .17, 0, 34).slant(131, 14, "#4E95F5", .24, .0, 0, 34).slant(70, 7, "#4E95F5", .10, .0, 0, 34)
+    s.ring(118, 21.4, 19, .55, GOLD, 1).ring(118, 21.4, 20.5, .16, "#9CC4FF", .55)
+    s.person(GUY, 128.5, 1.9, 42.5).person(GIRL, 108.5, 2.8, 37)
+    return s
 def board():
     W, H = 144, 47
-    b = poly([(103, 0), (W, 0), (W, 31), (97, 31)], AU)
-    b += poly([(101.2, 0), (102.2, 0), (96.2, 31), (95.2, 31)], GOLD)
-    lw, lh = logo("full", "rev", 0, 0, w=85)[1:]
-    b += logo("full", "rev", 5, (31 - lh)/2, w=85)[0]
-    cx = 122
-    b += text("SINCE", cx, 7.6, 2.6, DEEP, "m-800", "middle", track=.35)
-    b += text("1994", cx, 18.6, 8.8, DEEP, "m-900", "middle")
-    b += rect(104.5, 21.2, 35.5, 7.2, DEEP, 3.6) + disc("phone", 108.6, 24.8, 2.7, AU, DEEP)
-    b += text(PH[0], 125.2, 26.3, 3.0, WHITE, "m-900", "middle", maxw=26)
-    b += rect(0, 31, W, 16, WHITE) + rect(0, 30.6, W, .8, AU)
-    x = 3.5
+    b, lw, lh = logo("full", "rev", 4.5, 2.4, w=88)
+    b += flanked("Since 1994", 62, 2.4+lh+5.4, 3.0, GOLD, arm=16)
+    b += rect(0, 34, W, 13, DEEP) + rect(0, 33.7, W, .5, GOLD) + rect(0, 34.2, 6, 7.08, NEET) + rect(0, 41.28, 6, .32, GOLD)
+    x = -.6
     for big, small, ic, col in PROG:
-        b += card_row(x, 33, 33, 8.4, big, small, ic, col, bigcap=2.9); x += 34.7
-    b += disc("pin", 5.1, 44.3, 1.5, NAVY, WHITE)
-    b += text(ADDR, 8, 45.25, 1.95, NAVY, "n-800", maxw=78)
-    b += disc("phone", 91, 44.3, 1.5, NAVY, WHITE)
-    b += text("  |  ".join(PH[1:]), W - 3.5, 45.25, 1.95, NAVY, "m-800", "end", maxw=47)
+        b += course(x, 34.2, 36.4 if x < 100 else 44, 7.4, big, small, ic, col, 2.55); x += 36.4
+    b += disc("pin", 5.2, 44.3, 1.45, GOLD, DEEP) + text(ADDR, 8, 45.15, 1.75, WHITE, "n-800", maxw=62)
+    b += slab(72, 42.3, 30.5, 4.0, GOLD) + disc("phone", 76, 44.3, 1.4, DEEP, GOLD) + text(PH[0], 90, 45.4, 2.25, DEEP, "m-900", "middle", maxw=23.5)
+    b += text("  |  ".join(PH[1:]), 141.5, 45.1, 1.6, WHITE, "m-800", "end", maxw=36)
     return page(W, H, b)
 
-# ---------------- 2. Stairs banner 60 x 120 in ----------------
-# The chairs in front of the wall hide the lowest part, so nothing to read sits below y = 100.
+# ---------------- 2. Stairs banner 60 x 120 in (chairs hide everything below about y = 100) ----------------
+def stairs_bg(p):
+    s = Scene(60, 120, p, "#0A2A70", "#04133A").glow(30, 44, 36, 30, "#2C7BE8", .95).glow(30, 0, 50, 18, "#124199", .6).vignette(.45).start()
+    s.slant(-6, 8, "#4E95F5", .20, .0, 24, 72).slant(50, 9, "#4E95F5", .0, .22, 24, 72)
+    s.ring(30, 51.8, 20.6, .6, GOLD, 1).ring(30, 51.8, 22.2, .18, "#9CC4FF", .55)
+    s.person(GUY, 42, 30.0, 41).person(GIRL, 20.3, 30.6, 38)
+    s.floor(56, 65, "#061A47")
+    s.poly(arrow_pts(6, 118.5, 48, 15, 2.6), "#2C6FD6", .42)
+    return s
 def stairs():
     W, H, c = 60, 120, 30
-    b = rising(3, 118.5, 54, 15, 2.6)
-    s, hh = stacked("rev", c, 3.5, 36); b += s
-    y = 3.5 + hh + 5.2
-    b += flanked("Since 1994", c, y, 3.0, GOLD, arm=7)
-    y += 3
-    for big, small, ic, col in PROG:
-        b += card_row(5, y, 50, 7.0, big, small, ic, col, bigcap=3.0); y += 7.8
-    y += .5
-    b += poly([(0, y + 1.2), (W, y), (W, y + 8.6), (0, y + 9.8)], AU)
-    b += text("SPECIAL BATCHES", c, y + 4.5, 2.5, DEEP, "m-900", "middle", maxw=52)
-    b += text("FOR VALLEY STUDENTS", c, y + 8.0, 1.9, DEEP, "m-800", "middle", maxw=52)
-    y += 11.6
-    b += disc("phone", 9.2, y + 3.2, 2.9, AU, DEEP)
-    b += text(PH[0], 35.2, y + 5.3, 4.2, WHITE, "m-900", "middle", maxw=42)
-    y += 8.8
-    b += text("  |  ".join(PH[1:]), c, y, 1.75, WHITE, "m-800", "middle", maxw=52)
-    y += 4.3
-    b += disc("pin", 13.0, y + .7, 1.7, GOLD, DEEP)
-    b += text("Malik Market, Channi Rama,", 32, y, 1.65, WHITE, "n-800", "middle", maxw=44)
-    b += text("Near Wave Mall, Jammu", 32, y + 2.8, 1.65, WHITE, "n-800", "middle", maxw=44)
-    assert y + 2.8 < 99.5, y
-    b += hindi(c, 101.8, 1.35, GOLD, WHITE, "middle")
+    b, hh = stacked("rev", c, 2.6, 31)
+    b += flanked("Since 1994", c, 27.9, 1.9, GOLD, arm=6)
+    y = 59.6
+    for k, (big, small, ic, col) in enumerate(PROG):
+        b += course(1.6 + 28.4*(k % 2), y + 9.0*(k//2), 27.0, 8.2, big, small, ic, col, 2.45)
+    y = 79.3
+    b += poly([(0, y+1), (W, y), (W, y+7.2), (0, y+8.2)], GOLD)
+    b += text("SPECIAL BATCHES", c, y+4.0, 2.2, DEEP, "m-900", "middle", maxw=50) + text("FOR VALLEY STUDENTS", c, y+7.0, 1.7, DEEP, "m-800", "middle", maxw=50)
+    b += disc("phone", 9.3, 91.1, 2.6, GOLD, DEEP) + text(PH[0], 34, 93.2, 4.2, WHITE, "m-900", "middle", maxw=41)
+    b += text("  |  ".join(PH[1:]), c, 96.4, 1.6, WHITE, "m-800", "middle", maxw=52)
+    b += disc("pin", 5.6, 98.9, 1.15, GOLD, DEEP) + text(ADDR, 7.6, 99.55, 1.35, WHITE, "n-800", maxw=48)
     return page(W, H, b)
 
 # ---------------- 3. Indoor 96 x 60 in ----------------
+def indoor_bg(p):
+    s = Scene(96, 60, p, "#FFFFFF", "#DCE8FB").glow(20, 8, 40, 24, "#FFFFFF", .9).start()
+    s.poly([(57, 0), (96, 0), (96, 52), (47, 52)], "#0A2A70", 1)
+    s.poly([(55, 0), (56.2, 0), (46.2, 52), (45, 52)], GOLD, 1)
+    lit = Scene(96, 60, p, "#0A2A70", "#061A47").glow(74, 20, 26, 26, "#2C7BE8", .95).start().im
+    m, (x0, y0, x1, y1) = s._mask([(57, 0), (96, 0), (96, 60), (45.5, 60)]); m = m[..., None]
+    s.im[y0:y1, x0:x1] = s.im[y0:y1, x0:x1]*(1-m) + lit[y0:y1, x0:x1]*m
+    s.slant(78, 10, "#4E95F5", .22, .0, 0, 50).ring(75, 27, 20.5, .5, GOLD, 1).ring(75, 27, 22.6, .15, "#9CC4FF", .5)
+    s.person(DOCTOR, 86, 8.5, 44).person(ENGINEER, 62.5, 7.5, 46).person(BOY, 74.5, 15.5, 41)
+    return s
 def indoor():
-    W, H, c = 96, 60, 48
-    b = poly([(0, 0), (20, 0), (0, 14)], NAVY) + poly([(20, 0), (23, 0), (0, 16.1), (0, 14)], AU)
-    b += poly([(W, 0), (W-20, 0), (W, 14)], NAVY) + poly([(W-20, 0), (W-23, 0), (W, 16.1), (W, 14)], AU)
-    s, lw, lh = logo("full", "color", c, 5, w=72, anchor="middle"); b += s
-    y = 5 + lh + 5.2
-    b += flanked("Since 1994", c, y, 2.4, NAVY, arm=12)
-    x = 4
-    for big, small, ic, col in PROG:
-        b += rect(x, 29, 20.5, 18, col, 1.6) + disc(ic, x+10.25, 34.2, 3.4, WHITE, col)
-        b += text(big, x+10.25, 42.3, 2.7, WHITE, "m-900", "middle", maxw=18)
-        b += text(small, x+10.25, 45.1, 1.1, WHITE, "n-800", "middle", maxw=18.5); x += 22.5
-    b += rect(0, 49.5, W, 10.5, DEEP) + rect(0, 49.5, W, .6, AU)
-    b += disc("pin", 5.2, 53.5, 1.6, GOLD, DEEP) + text(ADDR, 8.2, 54.25, 1.45, WHITE, "n-800", maxw=45)
-    b += hindi(8.2, 58, 1.3, GOLD, WHITE)
-    b += disc("phone", 57.3, 54.8, 2.4, AU, DEEP)
-    b += text(PH[0], 62, 54.4, 1.55, GOLD, "m-900", maxw=14.3) + text(PH[1], 92, 54.4, 1.55, GOLD, "m-900", "end", maxw=14.3)
-    b += text(PH[2], 62, 57.9, 1.55, WHITE, "m-800", maxw=14.3) + text(PH[3], 92, 57.9, 1.55, WHITE, "m-800", "end", maxw=14.3)
-    return page(W, H, b, bg=WHITE)
-
-# ---------------- 4. One-way vision: large shapes only ----------------
-def stream_panel(H, big, tag, sub, ic, col, bigcap):
-    W, c = 38, 19
-    s, mw, mh = logo("mono", "rev", c, 1.6, h=H*0.16, anchor="middle")
-    b = s
-    top = 1.6 + mh + 1.0
-    th = logo("word", "rev", c, 0, w=26, anchor="middle")[2]
-    foot = H - th - 1.6
-    band = foot - 0.9 - top
-    b += rect(0, top, W, band, col) + rect(0, top, W, .55, AU) + rect(0, top + band - .55, W, .55, AU)
-    r = 2.5
-    block = 2*r + 1.6 + bigcap + 2.2 + 2.0 + 2.0 + 1.35
-    assert block < band - 2.0, (big, block, band)
-    y = top + (band - block)/2
-    b += disc(ic, c, y + r, r, WHITE, col); y += 2*r + 1.6 + bigcap
-    b += text(big, c, y, bigcap, WHITE, "m-900", "middle", maxw=34)
-    y += 2.2 + 2.0
-    b += text(tag, c, y, 2.0, WHITE, "m-800", "middle", maxw=33)
-    y += 2.0 + 1.35
-    b += text(sub, c, y, 1.35, WHITE, "n-800", "middle", maxw=33)
-    b += logo("word", "rev", c, foot, w=26, anchor="middle")[0]
+    W, H = 96, 60
+    b, lw, lh = logo("full", "color", 3.5, 4.5, w=47)
+    b += flanked("Since 1994", 26.5, 4.5+lh+4.6, 2.0, NAVY, arm=9)
+    for k, (big, small, ic, col) in enumerate(PROG):
+        b += course(6.4 - 1.18*k, 23.6 + 6.5*k, 38.5, 5.8, big, small, ic, col, 2.05)
+    b += rect(0, 50.6, W, 9.4, DEEP) + rect(0, 50.4, W, .45, GOLD)
+    b += disc("pin", 5.0, 55.4, 1.7, GOLD, DEEP) + text("Malik Market, Channi Rama,", 8, 54.9, 1.4, WHITE, "n-800") + text("Near Wave Mall, Jammu", 8, 57.6, 1.4, WHITE, "n-800")
+    b += slab(38, 52.4, 34, 6.0, GOLD) + disc("phone", 42.8, 55.4, 2.0, DEEP, GOLD) + text(PH[0], 58.6, 56.7, 2.6, DEEP, "m-900", "middle", maxw=22.6)
+    b += "".join(text(n, 92.5, 54.0 + 2.2*i, 1.4, WHITE, "m-800", "end") for i, n in enumerate(PH[1:]))
     return page(W, H, b)
 
-def v_neet():  return stream_panel(40, "NEET", "MEDICAL ENTRANCE", "Physics  |  Chemistry  |  Biology", "steth", NEET, 6.0)
-def v_jee():   return stream_panel(40, "JEE", "ENGINEERING ENTRANCE", "Physics  |  Chemistry  |  Maths", "gear", JEE, 6.0)
-def v_senior():return stream_panel(43, "11th & 12th", "ALL STREAMS", "Boards and beyond", "cap", SENIOR, 4.6)
-def v_found(): return stream_panel(43, "1st to 10th", "ALL SUBJECTS", "Strong basics", "book", FOUND, 4.6)
+# ---------------- 4. One-way vision ----------------
+def panel(H, big, tag, sub, col, dark, light, who, h, cap, cx=19, top=8.4):
+    W = 38
+    def bg(p):
+        s = Scene(W, H, p, col, dark).glow(19, 17, 22, 15, light, .85).vignette(.4, dark).start()
+        s.slant(-3, 5, "#FFFFFF", .0, .13, 7, H).slant(30, 6, "#FFFFFF", .13, .0, 7, H)
+        s.poly(shaft(15, H-15, 35.4, 10.2, 2.3), GOLD, 1)
+        s.person(who, cx, top, h, glow="#FFFFFF", rim=.4)
+        s.floor(H-14-cap, H-6.6-cap, dark)
+        return s
+    def fg():
+        b = rect(0, 0, W, 7.4, DEEP) + rect(0, 7.2, W, .4, GOLD)
+        lw, lh = logo("full", "rev", 0, 0, w=24.5)[1:]
+        b += logo("full", "rev", 19, (7.2-lh)/2, w=24.5, anchor="middle")[0] if lh < 6.6 else logo("full", "rev", 19, .5, h=6.2, anchor="middle")[0]
+        b += text(big, 19, H-6.9, cap, WHITE, "m-900", "middle", maxw=35)
+        b += text(tag, 19, H-3.9, 1.75, GOLD, "m-800", "middle", maxw=34) + text(sub, 19, H-1.5, 1.2, WHITE, "n-800", "middle", maxw=33)
+        return page(W, H, b)
+    return bg, fg
+v_neet = panel(40, "NEET", "MEDICAL ENTRANCE", "Physics  |  Chemistry  |  Biology", NEET, "#07361B", "#4CC97F", DOCTOR, 31, 7.0)
+v_jee = panel(40, "JEE", "ENGINEERING ENTRANCE", "Physics  |  Chemistry  |  Maths", JEE, "#4C0510", "#F2596E", ENGINEER, 29.5, 7.0)
+v_senior = panel(43, "11th & 12th", "ALL STREAMS", "Boards and beyond", SENIOR, "#260638", "#A95BDA", SENIORBOY, 33, 4.9)
+v_found = panel(43, "1st to 10th", "ALL SUBJECTS", "Strong basics", FOUND, "#04264F", "#56A6F5", BOY, 33, 4.9)
 
+def v_logo_bg(p):
+    s = Scene(50, 37, p, "#0A2A70", "#04133A").glow(25, 14, 26, 18, "#2C7BE8", .85).vignette(.5).start()
+    s.slant(-4, 6, "#4E95F5", .18, .0).slant(43, 7, "#4E95F5", .0, .2)
+    return s.poly([(0, 36.4), (50, 36.4), (50, 37), (0, 37)], GOLD).poly([(0, 0), (50, 0), (50, .6), (0, .6)], GOLD)
 def v_logo():
-    W, H, c = 50, 37, 25
-    s, hh = stacked("rev", c, 2.0, 36)
-    b = s + flanked("Since 1994", c, H - 2.6, 2.3, GOLD, arm=6)
-    return page(W, H, b)
+    s, hh = stacked("rev", 25, 2.2, 34.5)
+    return page(50, 37, s + flanked("Since 1994", 25, 34.0, 2.2, GOLD, arm=6))
 
+def v_motto_bg(p):
+    s = Scene(38, 21, p, "#0A2A70", "#04133A").glow(28, 9, 16, 13, "#2C7BE8", .95).vignette(.4).start()
+    s.slant(19, 3.5, "#4E95F5", .0, .2)
+    return s.person(FLASK, 29.4, 1.6, 20.2).poly([(0, 20.6), (38, 20.6), (38, 21), (0, 21)], GOLD)
 def v_motto():
-    b = rising(29.5, 12.6, 6.5, 8.5, .8)
-    for i, (word, y) in enumerate((("LEARN", 6.4), ("PREPARE", 12.4), ("ACHIEVE", 18.4))):
-        b += f'<circle cx="3.6" cy="{y-1.9}" r=".75" fill="{GOLD}"/>'
-        b += text(word, 6, y, 3.8, GOLD if i == 2 else WHITE, "m-900", maxw=22)
+    b = ""
+    for i, (word, y) in enumerate((("LEARN", 6.3), ("PREPARE", 11.9), ("ACHIEVE", 17.5))):
+        b += slab(1.6, y-3.4, .6, 3.4, GOLD) + text(word, 3.4, y, 3.2, GOLD if i == 2 else WHITE, "m-900", maxw=16)
     return page(38, 21, b)
 
+def v_call_bg(p):
+    s = Scene(38, 21, p, "#0A2A70", "#04133A").glow(19, 6, 22, 12, "#2C7BE8", .8).vignette(.4).start()
+    s.slant(-2, 4, "#4E95F5", .2, .0).slant(33, 5, "#4E95F5", .0, .2)
+    return s.poly([(0, 20.6), (38, 20.6), (38, 21), (0, 21)], GOLD)
 def v_call():
-    b = disc("phone", 7.2, 4.2, 2.3, AU, DEEP)
-    b += text("CALL US", 11, 5.3, 2.2, GOLD, "m-800", track=.22)
-    b += rule(2.5, 35.5, 7.7, .3)
-    b += text(PH[0], 19, 13.0, 3.9, WHITE, "m-900", "middle", maxw=34)
-    b += text(PH[1], 19, 18.6, 3.9, WHITE, "m-900", "middle", maxw=34)
+    b = slab(8.2, 1.7, 20.8, 4.8, GOLD) + disc("phone", 11.8, 4.1, 1.7, DEEP, GOLD) + text("CALL US", 21.2, 4.95, 1.75, DEEP, "m-900", "middle", track=.12)
+    b += text(PH[0], 19, 12.4, 3.9, WHITE, "m-900", "middle", maxw=34) + text(PH[1], 19, 18.4, 3.9, WHITE, "m-900", "middle", maxw=34)
     return page(38, 21, b)
 
-PIECES = [  # file, function, W, H
-    ("01_Front-Board_144x47in", board, 144, 47),
-    ("02_Stairs-Banner_60x120in", stairs, 60, 120),
-    ("03_Indoor-Board_96x60in", indoor, 96, 60),
-    ("04_Vision_38x40in_NEET", v_neet, 38, 40),
-    ("05_Vision_38x40in_JEE", v_jee, 38, 40),
-    ("06_Vision_38x43in_11th-12th", v_senior, 38, 43),
-    ("07_Vision_38x43in_1st-10th", v_found, 38, 43),
-    ("08_Vision_50x37in_Logo", v_logo, 50, 37),
-    ("09_Vision_38x21in_Learn-Prepare-Achieve", v_motto, 38, 21),
-    ("10_Vision_38x21in_Call-Us", v_call, 38, 21),
+PIECES = [  # file, scene, vector artwork, W, H, scene resolution (ppi)
+    ("01_Front-Board_144x47in", board_bg, board, 144, 47, 120),
+    ("02_Stairs-Banner_60x120in", stairs_bg, stairs, 60, 120, 120),
+    ("03_Indoor-Board_96x60in", indoor_bg, indoor, 96, 60, 120),
+    ("04_Vision_38x40in_NEET", *v_neet, 38, 40, 150),
+    ("05_Vision_38x40in_JEE", *v_jee, 38, 40, 150),
+    ("06_Vision_38x43in_11th-12th", *v_senior, 38, 43, 150),
+    ("07_Vision_38x43in_1st-10th", *v_found, 38, 43, 150),
+    ("08_Vision_50x37in_Logo", v_logo_bg, v_logo, 50, 37, 150),
+    ("09_Vision_38x21in_Learn-Prepare-Achieve", v_motto_bg, v_motto, 38, 21, 150),
+    ("10_Vision_38x21in_Call-Us", v_call_bg, v_call, 38, 21, 150),
 ]

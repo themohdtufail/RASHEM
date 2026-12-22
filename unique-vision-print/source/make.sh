@@ -1,9 +1,5 @@
+# Full build. Needs the cut-out photos in cut/ (see README).
 set -e
-python3 build.py && node render.js
-rm -f out/print-cmyk/*
-for f in out/rgb/*.pdf; do n=$(basename $f .pdf)
- gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -dCompatibilityLevel=1.6 -sColorConversionStrategy=CMYK -dProcessColorModel=/DeviceCMYK -dAutoRotatePages=/None -dMaxShadingBitmapSize=200000000 -o out/print-cmyk/${n}_CMYK.pdf $f
- :
-done
-python3 brandcmyk.py
-for f in out/print-cmyk/*.pdf; do n=$(basename $f _CMYK.pdf); pdftoppm -scale-to 1400 -png -singlefile $f out/preview/$n; done
+python3 build.py scenes 01 & python3 build.py scenes 02 & python3 build.py scenes 03 & wait
+python3 build.py scenes 04 05 06 07 08 09 10
+bash vectors.sh

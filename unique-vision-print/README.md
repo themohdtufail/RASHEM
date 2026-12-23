@@ -1,19 +1,17 @@
 # Unique Vision Tutorial print set
 
 - `preview.jpg`: all ten pieces.
-- `source/`: generator. The print PDFs are not stored here because they contain
-  licensed Adobe Stock photos and are large; rebuild them or use the delivered files.
+- `source/`: generator. The print PDFs are too large to keep here; rebuild them.
+
+All artwork is original: the 3D objects are modelled and rendered by `art3d.py`.
 
 Rebuild:
 
-1. Put the licensed Adobe Stock photos in `photo/<id>.jpg`: 420067884, 512373371,
-   486212078, 484105068, 247769634, 802930086, 279614079.
-2. `mkdir mask cut models`, add the rembg `birefnet-portrait.onnx` model, then run
-   `cutout_1_mask.py birefnet-portrait.onnx photo/*.jpg` and `cutout_2_refine.py photo/*.jpg`.
-3. Unpack Montserrat, Nunito Sans and Playfair Display from @fontsource under `fonts/`.
-4. `bash make.sh`, then `python3 verify.py`.
+1. Unpack Montserrat, Nunito Sans and Playfair Display from @fontsource under `fonts/`,
+   and save Montserrat 900 as `r3d/m900.ttf`.
+2. `bash make.sh`, then `python3 verify.py`.
 
-Needs numpy, OpenCV, onnxruntime, pymatting, Pillow, fontTools, uharfbuzz, svgelements,
-pypdf, img2pdf, Playwright, Ghostscript and poppler.
+Needs Python 3.13 with bpy, OpenEXR, numpy, OpenCV, Pillow, fontTools, uharfbuzz,
+svgelements, pypdf and img2pdf, plus Playwright, Ghostscript and poppler.
 
-Output is full size (1:1), CMYK, text outlined, photo scenes at 120 to 150 ppi. No bleed.
+Output is full size (1:1), CMYK, text outlined, scenes at 120 to 150 ppi. No bleed.

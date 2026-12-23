@@ -107,7 +107,7 @@ def page(W, H, body):
     return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}in" height="{H}in" viewBox="0 0 {W} {H}"><!--SCENE-->{body}</svg>'
 AU = GOLD
 ADDR = "Malik Market, Channi Rama, Near Wave Mall, Jammu"
-PH = ["9797710709", "9419131667", "9697243423", "9018267786"]
+PH = ["9797710709", "9697243423", "9018267786"]
 
 # ---- line icons on a 24 x 24 grid (brand: 2px stroke, round caps) ----
 ICONS = {
@@ -170,8 +170,6 @@ def card_row(x, y, w, h, big, small, ic, col, bigcap=None):
     return out
 
 
-GIRL, GUY, BOY, DOCTOR, ENGINEER, FLASK, SENIORBOY = "420067884", "512373371", "486212078", "484105068", "247769634", "802930086", "279614079"
-
 def arrow_pts(x, y, w, h, t):
     import re as _r
     return [tuple(map(float, p.split(","))) for p in _r.search('points="([^"]+)"', rising(x, y, w, h, t)).group(1).split()]
@@ -194,13 +192,21 @@ def course(x, y, w, h, big, small, ic, col, cap):
     tx = x+h*1.16; mw = w-h*1.2
     return out + text(big, tx, y+h*.52, cap, WHITE, "m-900", maxw=mw) + text(small, tx, y+h*.8, cap*.5, WHITE, "n-800", maxw=mw)
 
+def phones(x0, x1, y, cap, fill, bar):
+    """The three numbers in a row, evenly spaced between x0 and x1, with slim dividers."""
+    w = (x1-x0)/3; out = ""
+    for i, n in enumerate(PH):
+        out += text(n, x0+w*(i+.5), y, cap, fill, "m-900", "middle", maxw=w*.88)
+        if i: out += slab(x0+w*i-.1-cap*.1, y-cap*1.12, .2, cap*1.24, bar)
+    return out
+
 # ---------------- 1. Front board 144 x 47 in ----------------
 def board_bg(p):
-    s = Scene(144, 47, p, "#0A2A70", "#061A47").glow(116, 15, 44, 30, "#2C7BE8", .95).glow(40, 6, 60, 26, "#124199", .7).vignette(.55).start()
+    s = Scene(144, 47, p, "#0A2A70", "#061A47").glow(119, 17, 42, 30, "#2C7BE8", .98).glow(40, 6, 60, 26, "#124199", .7).vignette(.55).start()
+    s.hexes(119, 17, 46, 3.1, "#BFD9FF", .34)
     s.slant(86, 16, "#4E95F5", .0, .17, 0, 34).slant(131, 14, "#4E95F5", .24, .0, 0, 34).slant(70, 7, "#4E95F5", .10, .0, 0, 34)
-    s.ring(118, 21.4, 19, .55, GOLD, 1).ring(118, 21.4, 20.5, .16, "#9CC4FF", .55)
-    s.person(GUY, 128.5, 1.9, 42.5).person(GIRL, 108.5, 2.8, 37)
-    return s
+    s.ring(119, 19, 16.6, .45, GOLD, 1).ring(119, 19, 18, .14, "#9CC4FF", .55)
+    return s.art("hero", 119, 17.2, 37)
 def board():
     W, H = 144, 47
     b, lw, lh = logo("full", "rev", 4.5, 2.4, w=88)
@@ -209,46 +215,43 @@ def board():
     x = -.6
     for big, small, ic, col in PROG:
         b += course(x, 34.2, 36.4 if x < 100 else 44, 7.4, big, small, ic, col, 2.55); x += 36.4
-    b += disc("pin", 5.2, 44.3, 1.45, GOLD, DEEP) + text(ADDR, 8, 45.15, 1.75, WHITE, "n-800", maxw=62)
-    b += slab(72, 42.3, 30.5, 4.0, GOLD) + disc("phone", 76, 44.3, 1.4, DEEP, GOLD) + text(PH[0], 90, 45.4, 2.25, DEEP, "m-900", "middle", maxw=23.5)
-    b += text("  |  ".join(PH[1:]), 141.5, 45.1, 1.6, WHITE, "m-800", "end", maxw=36)
+    b += disc("pin", 4.9, 44.3, 1.4, GOLD, DEEP) + text(ADDR, 7.3, 45.05, 1.6, WHITE, "n-800", maxw=54)
+    b += slab(63.5, 41.6, 90, 5.4, GOLD) + disc("phone", 68.6, 44.3, 1.75, DEEP, GOLD) + phones(71.5, 143, 45.4, 2.3, DEEP, NAVY)
     return page(W, H, b)
 
 # ---------------- 2. Stairs banner 60 x 120 in (chairs hide everything below about y = 100) ----------------
 def stairs_bg(p):
-    s = Scene(60, 120, p, "#0A2A70", "#04133A").glow(30, 44, 36, 30, "#2C7BE8", .95).glow(30, 0, 50, 18, "#124199", .6).vignette(.45).start()
-    s.slant(-6, 8, "#4E95F5", .20, .0, 24, 72).slant(50, 9, "#4E95F5", .0, .22, 24, 72)
-    s.ring(30, 51.8, 20.6, .6, GOLD, 1).ring(30, 51.8, 22.2, .18, "#9CC4FF", .55)
-    s.person(GUY, 42, 30.0, 41).person(GIRL, 20.3, 30.6, 38)
-    s.floor(56, 65, "#061A47")
-    s.poly(arrow_pts(6, 118.5, 48, 15, 2.6), "#2C6FD6", .42)
-    return s
+    s = Scene(60, 120, p, "#0A2A70", "#04133A").glow(30, 43, 36, 28, "#2C7BE8", .98).glow(30, 0, 50, 18, "#124199", .6).vignette(.45).start()
+    s.hexes(30, 43, 40, 3.0, "#BFD9FF", .32)
+    s.slant(-6, 8, "#4E95F5", .20, .0, 24, 60).slant(50, 9, "#4E95F5", .0, .22, 24, 60)
+    s.ring(30, 45, 15.6, .5, GOLD, 1).ring(30, 45, 17, .16, "#9CC4FF", .55)
+    s.art("hero", 30, 43.1, 33.5)
+    return s.poly(arrow_pts(6, 118.5, 48, 15, 2.6), "#2C6FD6", .42)
 def stairs():
     W, H, c = 60, 120, 30
-    b, hh = stacked("rev", c, 2.6, 31)
-    b += flanked("Since 1994", c, 27.9, 1.9, GOLD, arm=6)
-    y = 59.6
+    b, hh = stacked("rev", c, 2.6, 30)
+    b += flanked("Since 1994", c, 26.6, 1.9, GOLD, arm=6)
     for k, (big, small, ic, col) in enumerate(PROG):
-        b += course(1.6 + 28.4*(k % 2), y + 9.0*(k//2), 27.0, 8.2, big, small, ic, col, 2.45)
-    y = 79.3
-    b += poly([(0, y+1), (W, y), (W, y+7.2), (0, y+8.2)], GOLD)
-    b += text("SPECIAL BATCHES", c, y+4.0, 2.2, DEEP, "m-900", "middle", maxw=50) + text("FOR VALLEY STUDENTS", c, y+7.0, 1.7, DEEP, "m-800", "middle", maxw=50)
-    b += disc("phone", 9.3, 91.1, 2.6, GOLD, DEEP) + text(PH[0], 34, 93.2, 4.2, WHITE, "m-900", "middle", maxw=41)
-    b += text("  |  ".join(PH[1:]), c, 96.4, 1.6, WHITE, "m-800", "middle", maxw=52)
+        b += course(1.6 + 28.4*(k % 2), 58.4 + 8.7*(k//2), 27.0, 8.0, big, small, ic, col, 2.45)
+    y = 76.3
+    b += poly([(0, y+1), (W, y), (W, y+6.8), (0, y+7.8)], GOLD)
+    b += text("SPECIAL BATCHES", c, y+3.8, 2.1, DEEP, "m-900", "middle", maxw=50) + text("FOR VALLEY STUDENTS", c, y+6.65, 1.6, DEEP, "m-800", "middle", maxw=50)
+    b += disc("phone", 10.2, 91.0, 3.3, GOLD, DEEP) + slab(16.2, 85.9, .45, 10.3, GOLD)
+    for i, n in enumerate(PH): b += text(n, 36.4, 88.6 + 3.85*i, 3.0, GOLD if i == 0 else WHITE, "m-900", "middle", maxw=34)
     b += disc("pin", 5.6, 98.9, 1.15, GOLD, DEEP) + text(ADDR, 7.6, 99.55, 1.35, WHITE, "n-800", maxw=48)
     return page(W, H, b)
 
 # ---------------- 3. Indoor 96 x 60 in ----------------
 def indoor_bg(p):
     s = Scene(96, 60, p, "#FFFFFF", "#DCE8FB").glow(20, 8, 40, 24, "#FFFFFF", .9).start()
-    s.poly([(57, 0), (96, 0), (96, 52), (47, 52)], "#0A2A70", 1)
+    s.hexes(4, 48, 34, 2.6, "#0B52B0", .16)
     s.poly([(55, 0), (56.2, 0), (46.2, 52), (45, 52)], GOLD, 1)
-    lit = Scene(96, 60, p, "#0A2A70", "#061A47").glow(74, 20, 26, 26, "#2C7BE8", .95).start().im
+    l = Scene(96, 60, p, "#0A2A70", "#061A47").glow(74, 23, 26, 26, "#2C7BE8", .98).start()
+    lit = l.hexes(74, 23, 34, 2.6, "#BFD9FF", .32).im
     m, (x0, y0, x1, y1) = s._mask([(57, 0), (96, 0), (96, 60), (45.5, 60)]); m = m[..., None]
     s.im[y0:y1, x0:x1] = s.im[y0:y1, x0:x1]*(1-m) + lit[y0:y1, x0:x1]*m
-    s.slant(78, 10, "#4E95F5", .22, .0, 0, 50).ring(75, 27, 20.5, .5, GOLD, 1).ring(75, 27, 22.6, .15, "#9CC4FF", .5)
-    s.person(DOCTOR, 86, 8.5, 44).person(ENGINEER, 62.5, 7.5, 46).person(BOY, 74.5, 15.5, 41)
-    return s
+    s.slant(80, 9, "#4E95F5", .22, .0, 0, 50).ring(74, 26, 19.6, .5, GOLD, 1).ring(74, 26, 21.4, .15, "#9CC4FF", .5)
+    return s.art("careers", 73.6, 25.6, 40)
 def indoor():
     W, H = 96, 60
     b, lw, lh = logo("full", "color", 3.5, 4.5, w=47)
@@ -256,36 +259,36 @@ def indoor():
     for k, (big, small, ic, col) in enumerate(PROG):
         b += course(6.4 - 1.18*k, 23.6 + 6.5*k, 38.5, 5.8, big, small, ic, col, 2.05)
     b += rect(0, 50.6, W, 9.4, DEEP) + rect(0, 50.4, W, .45, GOLD)
-    b += disc("pin", 5.0, 55.4, 1.7, GOLD, DEEP) + text("Malik Market, Channi Rama,", 8, 54.9, 1.4, WHITE, "n-800") + text("Near Wave Mall, Jammu", 8, 57.6, 1.4, WHITE, "n-800")
-    b += slab(38, 52.4, 34, 6.0, GOLD) + disc("phone", 42.8, 55.4, 2.0, DEEP, GOLD) + text(PH[0], 58.6, 56.7, 2.6, DEEP, "m-900", "middle", maxw=22.6)
-    b += "".join(text(n, 92.5, 54.0 + 2.2*i, 1.4, WHITE, "m-800", "end") for i, n in enumerate(PH[1:]))
+    b += disc("pin", 4.8, 55.4, 1.6, GOLD, DEEP) + text("Malik Market, Channi Rama,", 7.6, 54.9, 1.3, WHITE, "n-800", maxw=23) + text("Near Wave Mall, Jammu", 7.6, 57.5, 1.3, WHITE, "n-800", maxw=23)
+    b += slab(33.5, 52.3, 70, 6.2, GOLD) + disc("phone", 38.2, 55.4, 1.9, DEEP, GOLD) + phones(41.2, 95, 56.4, 2.0, DEEP, NAVY)
     return page(W, H, b)
 
 # ---------------- 4. One-way vision ----------------
-def panel(H, big, tag, sub, col, dark, light, who, h, cap, cx=19, top=8.4):
-    W = 38
+def panel(H, big, tag, sub, col, dark, light, art, aw, cap, dy=0):
+    W = 38; base = H-6.9-cap; mid = (7.6+base)/2
     def bg(p):
-        s = Scene(W, H, p, col, dark).glow(19, 17, 22, 15, light, .85).vignette(.4, dark).start()
+        s = Scene(W, H, p, col, dark).glow(19, mid, 22, 15, light, .9).vignette(.4, dark).start()
+        s.hexes(19, mid, 25, 2.5, "#FFFFFF", .30)
         s.slant(-3, 5, "#FFFFFF", .0, .13, 7, H).slant(30, 6, "#FFFFFF", .13, .0, 7, H)
-        s.poly(shaft(15, H-15, 35.4, 10.2, 2.3), GOLD, 1)
-        s.person(who, cx, top, h, glow="#FFFFFF", rim=.4)
-        s.floor(H-14-cap, H-6.6-cap, dark)
-        return s
+        s.floor(base-5, base+1.5, dark, .92)
+        s.ring(19, mid, 9.0, .32, GOLD, 1).ring(19, mid, 9.9, .10, "#FFFFFF", .55)
+        return s.art(art, 19, mid+dy, aw)
     def fg():
         b = rect(0, 0, W, 7.4, DEEP) + rect(0, 7.2, W, .4, GOLD)
-        lw, lh = logo("full", "rev", 0, 0, w=24.5)[1:]
+        lh = logo("full", "rev", 0, 0, w=24.5)[2]
         b += logo("full", "rev", 19, (7.2-lh)/2, w=24.5, anchor="middle")[0] if lh < 6.6 else logo("full", "rev", 19, .5, h=6.2, anchor="middle")[0]
         b += text(big, 19, H-6.9, cap, WHITE, "m-900", "middle", maxw=35)
         b += text(tag, 19, H-3.9, 1.75, GOLD, "m-800", "middle", maxw=34) + text(sub, 19, H-1.5, 1.2, WHITE, "n-800", "middle", maxw=33)
         return page(W, H, b)
     return bg, fg
-v_neet = panel(40, "NEET", "MEDICAL ENTRANCE", "Physics  |  Chemistry  |  Biology", NEET, "#07361B", "#4CC97F", DOCTOR, 31, 7.0)
-v_jee = panel(40, "JEE", "ENGINEERING ENTRANCE", "Physics  |  Chemistry  |  Maths", JEE, "#4C0510", "#F2596E", ENGINEER, 29.5, 7.0)
-v_senior = panel(43, "11th & 12th", "ALL STREAMS", "Boards and beyond", SENIOR, "#260638", "#A95BDA", SENIORBOY, 33, 4.9)
-v_found = panel(43, "1st to 10th", "ALL SUBJECTS", "Strong basics", FOUND, "#04264F", "#56A6F5", BOY, 33, 4.9)
+v_neet = panel(40, "NEET", "MEDICAL ENTRANCE", "Physics  |  Chemistry  |  Biology", NEET, "#07361B", "#4CC97F", "neet", 23, 6.4, .3)
+v_jee = panel(40, "JEE", "ENGINEERING ENTRANCE", "Physics  |  Chemistry  |  Maths", JEE, "#4C0510", "#F2596E", "jee", 22.5, 6.4, -.2)
+v_senior = panel(43, "11th & 12th", "ALL STREAMS", "Boards and beyond", SENIOR, "#260638", "#A95BDA", "senior", 28.5, 4.9, -.3)
+v_found = panel(43, "1st to 10th", "ALL SUBJECTS", "Strong basics", FOUND, "#04264F", "#56A6F5", "found", 27, 4.9, -.2)
 
 def v_logo_bg(p):
-    s = Scene(50, 37, p, "#0A2A70", "#04133A").glow(25, 14, 26, 18, "#2C7BE8", .85).vignette(.5).start()
+    s = Scene(50, 37, p, "#0A2A70", "#04133A").glow(25, 14, 26, 18, "#2C7BE8", .9).vignette(.5).start()
+    s.hexes(25, 14, 32, 2.8, "#BFD9FF", .26)
     s.slant(-4, 6, "#4E95F5", .18, .0).slant(43, 7, "#4E95F5", .0, .2)
     return s.poly([(0, 36.4), (50, 36.4), (50, 37), (0, 37)], GOLD).poly([(0, 0), (50, 0), (50, .6), (0, .6)], GOLD)
 def v_logo():
@@ -293,9 +296,10 @@ def v_logo():
     return page(50, 37, s + flanked("Since 1994", 25, 34.0, 2.2, GOLD, arm=6))
 
 def v_motto_bg(p):
-    s = Scene(38, 21, p, "#0A2A70", "#04133A").glow(28, 9, 16, 13, "#2C7BE8", .95).vignette(.4).start()
-    s.slant(19, 3.5, "#4E95F5", .0, .2)
-    return s.person(FLASK, 29.4, 1.6, 20.2).poly([(0, 20.6), (38, 20.6), (38, 21), (0, 21)], GOLD)
+    s = Scene(38, 21, p, "#0A2A70", "#04133A").glow(28, 10, 16, 13, "#2C7BE8", .98).vignette(.4).start()
+    s.hexes(28, 10, 20, 1.9, "#BFD9FF", .32).slant(19, 3.5, "#4E95F5", .0, .2)
+    s.ring(28.6, 10.3, 8.2, .28, GOLD, 1)
+    return s.art("cup", 28.6, 10.3, 16.4).poly([(0, 20.6), (38, 20.6), (38, 21), (0, 21)], GOLD)
 def v_motto():
     b = ""
     for i, (word, y) in enumerate((("LEARN", 6.3), ("PREPARE", 11.9), ("ACHIEVE", 17.5))):
@@ -303,12 +307,12 @@ def v_motto():
     return page(38, 21, b)
 
 def v_call_bg(p):
-    s = Scene(38, 21, p, "#0A2A70", "#04133A").glow(19, 6, 22, 12, "#2C7BE8", .8).vignette(.4).start()
-    s.slant(-2, 4, "#4E95F5", .2, .0).slant(33, 5, "#4E95F5", .0, .2)
+    s = Scene(38, 21, p, "#0A2A70", "#04133A").glow(19, 6, 22, 12, "#2C7BE8", .85).vignette(.4).start()
+    s.hexes(19, 8, 24, 1.9, "#BFD9FF", .26).slant(-2, 4, "#4E95F5", .2, .0).slant(33, 5, "#4E95F5", .0, .2)
     return s.poly([(0, 20.6), (38, 20.6), (38, 21), (0, 21)], GOLD)
 def v_call():
-    b = slab(8.2, 1.7, 20.8, 4.8, GOLD) + disc("phone", 11.8, 4.1, 1.7, DEEP, GOLD) + text("CALL US", 21.2, 4.95, 1.75, DEEP, "m-900", "middle", track=.12)
-    b += text(PH[0], 19, 12.4, 3.9, WHITE, "m-900", "middle", maxw=34) + text(PH[1], 19, 18.4, 3.9, WHITE, "m-900", "middle", maxw=34)
+    b = slab(9.4, 1.1, 18.4, 4.2, GOLD) + disc("phone", 12.6, 3.2, 1.45, DEEP, GOLD) + text("CALL US", 21, 3.98, 1.55, DEEP, "m-900", "middle", track=.12)
+    for i, n in enumerate(PH): b += text(n, 19, 9.9 + 4.6*i, 3.35, GOLD if i == 0 else WHITE, "m-900", "middle", maxw=34)
     return page(38, 21, b)
 
 PIECES = [  # file, scene, vector artwork, W, H, scene resolution (ppi)

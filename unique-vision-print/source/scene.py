@@ -42,7 +42,24 @@ class Scene:
                 f=a*(1-(i/nx+j/ny)/2); th=np.linspace(0,2*math.pi,24)
                 s.poly([(x+i*gap+r*math.cos(v),y+j*gap+r*math.sin(v)) for v in th],col,f)
         return s
-    def person(s,i,cx,top,h,fade=None,glow="#5FA0FF",rim=.55,shadow=.55,bright=1.04):
+    def hexes(s,cx,cy,R,size,col,a):
+        """Fine honeycomb that fades out from (cx, cy)."""
+        dx,dy=size*3**.5,size*1.5; t=max(.035,size*.022)
+        for j in range(-int(R/dy)-1,int(R/dy)+2):
+            for i in range(-int(R/dx)-1,int(R/dx)+2):
+                x,y=cx+(i+(j%2)/2)*dx,cy+j*dy; d=math.hypot(x-cx,y-cy)/R
+                if d>=1 or x<-size or y<-size or x>s.W+size or y>s.H+size: continue
+                P=[(x+size*math.sin(k*math.pi/3),y-size*math.cos(k*math.pi/3)) for k in range(6)]
+                for k in (0,1,2):
+                    (x0,y0),(x1,y1)=P[k],P[k+1]; n=math.hypot(x1-x0,y1-y0); u,v=-(y1-y0)/n*t/2,(x1-x0)/n*t/2
+                    q=[(x0+u,y0+v),(x1+u,y1+v),(x1-u,y1-v),(x0-u,y0-v)]
+                    if max(p[0] for p in q)<.1 or max(p[1] for p in q)<.1 or min(p[0] for p in q)>s.W-.1 or min(p[1] for p in q)>s.H-.1: continue
+                    s.poly(q,col,a*(1-d)**1.3)
+        return s
+    def art(s,name,cx,cy,w,shadow=.5):
+        """3D artwork centred on (cx, cy), w inches wide."""
+        c=cut(name); h=w*c.shape[0]/c.shape[1]; return s.person(name,cx,cy-h/2,h,rim=0,shadow=shadow,bright=1,raw=True)
+    def person(s,i,cx,top,h,fade=None,glow="#5FA0FF",rim=.55,shadow=.55,bright=1.04,raw=False):
         """h = height in inches of the whole cut-out; fade=(y0,y1) dissolves the figure into the scene."""
         c=cut(i); k=h*s.p/c.shape[0]; c=cv2.resize(c,None,fx=k,fy=k,interpolation=cv2.INTER_AREA if k<1 else cv2.INTER_CUBIC)
         ch,cw=c.shape[:2]; X=round(cx*s.p-cw/2); Y=round(top*s.p); P=round(1.8*s.p)
@@ -57,9 +74,9 @@ class Scene:
         R=s.im[y0:y1,x0:x1]
         sh=blur(np.roll(a,round(.5*s.p),1),.75)*shadow*fd[:,None]; m=sh[sl][...,None]; R*=1-m; R+=rgb("#020A22")*m
         # grade: gentle contrast, cool light catching the outline
-        g=f/255; g=np.clip(g*bright,0,1); g=g+(g-.5)*.10*(1-np.abs(2*g-1)); g=np.clip(g,0,1)
+        g=f/255; g=np.clip(g*bright,0,1); g=g+(g-.5)*(0 if raw else .10)*(1-np.abs(2*g-1)); g=np.clip(g,0,1)
         # neutralise coloured studio light left in dark hair (top quarter only)
-        lum=g.mean(2,keepdims=True); hz=np.clip(1-(np.arange(a.shape[0])-P)/(ch*.30),0,1)[:,None,None]; hz=np.minimum(hz*4,1); w=np.clip((.30-lum)/.18,0,1)*hz*.75; g=g*(1-w)+lum*np.float32([1.06,.99,.95])*w
+        lum=g.mean(2,keepdims=True); hz=np.clip(1-(np.arange(a.shape[0])-P)/(ch*.30),0,1)[:,None,None]; hz=np.minimum(hz*4,1); w=np.clip((.30-lum)/.18,0,1)*hz*(0 if raw else .75); g=g*(1-w)+lum*np.float32([1.06,.99,.95])*w
         e=np.clip(a-blur(a,.30),0,1)*2; e=(np.clip(e,0,1)*rim)[...,None]; L=rgb(glow)/255; g=1-(1-g)*(1-L*e*.55)
         m=(a*fd[:,None])[sl][...,None]; R*=1-m; R+=g[sl]*255*m; return s
     def floor(s,y0,y1,col,a=1):

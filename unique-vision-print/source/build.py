@@ -14,5 +14,5 @@ if sys.argv[1] == "scenes":
 else:
     for n, bg, fg, W, H, p in gen.PIECES:
         s = fg(); open(f"out/vec/{n}.svg", "w").write(s)
-        open(f"out/svg/UV_{n}_v3.svg", "w").write(s.replace("<!--SCENE-->", f'<image href="photos/{n}.jpg" width="{W}" height="{H}" preserveAspectRatio="none"/>'))
+        open(f"out/svg/UV_{n}_v4.svg", "w").write(s.replace("<!--SCENE-->", f'<image href="photos/{n}.jpg" width="{W}" height="{H}" preserveAspectRatio="none"/>'))
     json.dump([[n, W, H] for n, _, _, W, H, _ in gen.PIECES], open("out/jobs.json", "w"))
